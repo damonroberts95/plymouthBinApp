@@ -95,6 +95,29 @@ fun MainScreen(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
+    // --- Voluntary donation prompt: shows once, ~2 weeks after install ---
+    val activity = ctx.findActivity()
+    var showDonate by remember { mutableStateOf(false) }
+    val donationBilling = rememberDonationBilling(onDonated = {
+        showDonate = false
+        scope.launch { Prefs.setDonatePromptHandled(ctx, true) }
+        android.widget.Toast.makeText(
+            ctx, "Thank you for supporting Plymouth Bins!",
+            android.widget.Toast.LENGTH_LONG,
+        ).show()
+    })
+    androidx.compose.runtime.LaunchedEffect(prefs?.donatePromptHandled, prefs?.uprn) {
+        val p = prefs ?: return@LaunchedEffect
+        if (p.donatePromptHandled || p.uprn.isBlank()) return@LaunchedEffect
+        val installedAt = runCatching {
+            ctx.packageManager.getPackageInfo(ctx.packageName, 0).firstInstallTime
+        }.getOrDefault(0L)
+        val twoWeeksMs = 14L * 24 * 60 * 60 * 1000
+        if (installedAt > 0L && System.currentTimeMillis() - installedAt >= twoWeeksMs) {
+            showDonate = true
+        }
+    }
+
     var updateInfo by remember { mutableStateOf<Updater.Update?>(null) }
     if (Updater.isEnabled) {
         androidx.compose.runtime.LaunchedEffect(prefs?.dismissedUpdateTag) {
@@ -184,6 +207,17 @@ fun MainScreen(
         ) {
             CollectionDetail(row)
         }
+    }
+
+    if (showDonate) {
+        DonateDialog(
+            billing = donationBilling,
+            onDonate = { p -> activity?.let { donationBilling.donate(it, p) } },
+            onClose = {
+                showDonate = false
+                scope.launch { Prefs.setDonatePromptHandled(ctx, true) }
+            },
+        )
     }
 }
 

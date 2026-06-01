@@ -119,6 +119,13 @@ dependencies {
     implementation("com.google.android.play:app-update:2.1.0")
     implementation("com.google.android.play:app-update-ktx:2.1.0")
 
+    // Google Play Billing — voluntary donation tiers (£1–£10 fixed products).
+    // Donations are exempt from the Play Billing mandate, but using Billing keeps
+    // the whole flow in-app and Play-compliant. Slider snaps to these tiers;
+    // £0 simply dismisses (no purchase). Products must exist in Play Console:
+    //   donate_1, donate_2, donate_3, donate_5, donate_10 (in-app, consumable).
+    implementation("com.android.billingclient:billing-ktx:7.1.1")
+
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
     testImplementation("org.json:json:20231013")

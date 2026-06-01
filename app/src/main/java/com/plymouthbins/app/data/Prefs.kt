@@ -37,6 +37,9 @@ data class NotifyPrefs(
     val dismissedUpdateTag: String = "",
     // "YYYY-MM-DD|WasteType" keys user marked as "put out" via notification action.
     val markedOut: Set<String> = emptySet(),
+    // True once the donation prompt has been dismissed or acted on. After this
+    // the donation option lives only at the bottom of Settings.
+    val donatePromptHandled: Boolean = false,
 )
 
 object Prefs {
@@ -60,6 +63,7 @@ object Prefs {
     private val KEY_CONSECUTIVE_EMPTY = intPreferencesKey("consecutive_empty")
     private val KEY_LAST_REFRESH_AT = longPreferencesKey("last_refresh_at_ms")
     private val KEY_DISABLED_CATEGORIES = stringPreferencesKey("disabled_categories")
+    private val KEY_DONATE_PROMPT_HANDLED = booleanPreferencesKey("donate_prompt_handled")
 
     fun flow(ctx: Context): Flow<NotifyPrefs> = ctx.dataStore.data.map { p ->
         NotifyPrefs(
@@ -84,6 +88,7 @@ object Prefs {
             disabledCategories = (p[KEY_DISABLED_CATEGORIES] ?: "")
                 .split(',').filter { it.isNotBlank() }.toSet(),
             markedOut = (p[KEY_MARKED_OUT] ?: "").split('\n').filter { it.isNotBlank() }.toSet(),
+            donatePromptHandled = p[KEY_DONATE_PROMPT_HANDLED] ?: false,
         )
     }
 
@@ -126,6 +131,8 @@ object Prefs {
         ctx.dataStore.edit { it[KEY_DISABLED_CATEGORIES] = cats.joinToString(",") }
     suspend fun setMarkedOut(ctx: Context, keys: Set<String>) =
         ctx.dataStore.edit { it[KEY_MARKED_OUT] = keys.joinToString("\n") }
+    suspend fun setDonatePromptHandled(ctx: Context, v: Boolean) =
+        ctx.dataStore.edit { it[KEY_DONATE_PROMPT_HANDLED] = v }
     suspend fun addMarkedOut(ctx: Context, key: String) = ctx.dataStore.edit {
         val cur = (it[KEY_MARKED_OUT] ?: "").split('\n').filter { s -> s.isNotBlank() }.toMutableSet()
         cur += key
