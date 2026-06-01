@@ -4,6 +4,15 @@ Android app for Plymouth City Council bin collection schedules. Scrapes the coun
 AchieveForms-based bin day lookup, surfaces upcoming collections, schedules notifications,
 and exposes a home-screen widget.
 
+## Privacy
+
+[**Privacy Policy**](docs/privacy.md) — no analytics, no tracking, no data sharing; all
+data stays on-device. Public URL for the Play Console privacy field:
+
+```
+https://github.com/damonroberts95/plymouthBinApp/blob/main/docs/privacy.md
+```
+
 ## Features
 
 - Direct API integration with `plymouth-self.achieveservice.com` (no scraping fragility past one-time WebView bootstrap for sid/csrf)
