@@ -203,9 +203,9 @@ adb install -r app-release-apks\universal.apk
 - Listing copy must include _"unofficial — not affiliated with Plymouth City
   Council"_ to avoid trademark complaints.
 - Data safety form: only on-device data, no analytics, no sharing.
-- Permissions: `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM` need exact-alarm
-  justification on the Play Console form (reminders fired at the user's chosen
-  time).
+- Permissions: reminders use inexact alarms (`setAndAllowWhileIdle`), so no
+  exact-alarm permission is declared and no Play Console justification is
+  needed.
 - Closed testing with 12+ testers over 14 days before production (Google
   policy since 2023).
 - Upload `app/build/outputs/mapping/release/mapping.txt` for symbolicated
