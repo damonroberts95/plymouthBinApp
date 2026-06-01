@@ -16,6 +16,26 @@ fun localOrEnv(key: String): String =
 // (no GitHub Releases auto-updater, no off-store APK download path).
 val playStore: Boolean = (project.findProperty("playStore") as String?) == "true"
 
+// Every release build (bundle/assemble *Release) auto-increments APP_VERSION_CODE
+// in gradle.properties so each Play upload is strictly higher — Play rejects a
+// reused code. Debug builds read the current value without bumping. The bump is
+// written to disk; commit it alongside the release.
+val isReleaseBuild: Boolean = gradle.startParameter.taskNames.any { n ->
+    val l = n.lowercase()
+    (l.contains("bundle") || l.contains("assemble")) && l.contains("release")
+}
+val resolvedVersionCode: Int = run {
+    val current = (project.findProperty("APP_VERSION_CODE") as String).toInt()
+    if (!isReleaseBuild) return@run current
+    val next = current + 1
+    val props = rootProject.file("gradle.properties")
+    props.writeText(
+        props.readText().replaceFirst(Regex("(?m)^APP_VERSION_CODE=\\d+"), "APP_VERSION_CODE=$next")
+    )
+    logger.lifecycle("Auto-bumped APP_VERSION_CODE: $current -> $next")
+    next
+}
+
 android {
     namespace = "com.plymouthbins.app"
     compileSdk = 36
@@ -24,7 +44,7 @@ android {
         applicationId = "com.plymouthbins.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = (project.findProperty("APP_VERSION_CODE") as String).toInt()
+        versionCode = resolvedVersionCode
         versionName = project.findProperty("APP_VERSION_NAME") as String
 
         // Auto-updater + GitHub-release APK download must be disabled for Play
