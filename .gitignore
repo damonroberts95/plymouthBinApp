@@ -21,3 +21,4 @@ Thumbs.db
 
 # Tests (kept local, not published)
 app/src/test/
+testing/*

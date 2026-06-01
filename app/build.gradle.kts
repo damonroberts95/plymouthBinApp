@@ -18,12 +18,12 @@ val playStore: Boolean = (project.findProperty("playStore") as String?) == "true
 
 android {
     namespace = "com.plymouthbins.app"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.plymouthbins.app"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = (project.findProperty("APP_VERSION_CODE") as String).toInt()
         versionName = project.findProperty("APP_VERSION_NAME") as String
 
@@ -72,6 +72,12 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = false
+    }
+    lint {
+        // False positive on a Compose-only app: this check demands androidx.fragment
+        // ≥1.3.0 for registerForActivityResult, but there are no Fragments here —
+        // MainActivity is a ComponentActivity. AGP 8.9 lint started flagging it.
+        disable += "InvalidFragmentVersionForActivityResult"
     }
 
     applicationVariants.all {
