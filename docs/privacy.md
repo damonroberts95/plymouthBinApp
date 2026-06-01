@@ -44,7 +44,6 @@ No data is sent to the developer or to any other server.
 |---|---|
 | `INTERNET` | Fetch bin schedule from council site |
 | `POST_NOTIFICATIONS` | Show local reminders for upcoming collections |
-| `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM` | Fire collection reminders at the configured time even under battery optimisation |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm pending collection reminders after a reboot |
 
 No location, contacts, storage, camera, microphone, or other personal-data
