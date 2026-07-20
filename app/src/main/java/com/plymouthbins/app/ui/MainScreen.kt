@@ -523,7 +523,7 @@ private fun CollectionDetail(c: BinCollection) {
         Text(c.date.format(detailFmt), style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(16.dp))
-        DetailRow("Status", c.status.ifBlank { "Not Started" })
+        c.status.takeIf { it.isNotBlank() }?.let { DetailRow("Status", it) }
         c.round.takeIf { it.isNotBlank() }?.let { DetailRow("Round", it) }
         DetailRow("Raw type", c.wasteType)
         Spacer(modifier = Modifier.height(8.dp))

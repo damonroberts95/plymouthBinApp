@@ -114,6 +114,7 @@ class NotificationReceiver : BroadcastReceiver() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setColor(accentArgb)
             .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         if (large != null) builder.setLargeIcon(large)
         if (waste.isNotBlank()) {
             val snoozeIntent = Intent(ctx, NotificationReceiver::class.java).apply {
@@ -131,6 +132,7 @@ class NotificationReceiver : BroadcastReceiver() {
                 action = ACTION_MARK_OUT
                 putExtra(EXTRA_NID, id)
                 putExtra(EXTRA_WASTE, waste)
+                putExtra(EXTRA_DATE, date)
             }
             val markPi = PendingIntent.getBroadcast(
                 ctx, id + ACTION_MARK_REQ, markIntent,
