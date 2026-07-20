@@ -27,6 +27,9 @@ jobs:
       - name: Run drift detector
         id: drift
         continue-on-error: true
+        env:
+          DRIFT_TEST_POSTCODE: ${{ secrets.DRIFT_TEST_POSTCODE }}
+          DRIFT_TEST_ADDRESS: ${{ secrets.DRIFT_TEST_ADDRESS }}
         run: python scripts/drift_detector.py
 
       - name: Open / update issue on drift

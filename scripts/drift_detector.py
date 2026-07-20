@@ -13,7 +13,7 @@ Fails (non-zero exit) if:
 
 On failure, the workflow opens (or updates) a tracking issue.
 """
-import json
+import os
 import re
 import sys
 import time
@@ -44,9 +44,11 @@ LOOKUP_SCHEDULE_PRIMARY = "698b9c49a3c13"
 USER_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
               "(KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36")
 
-# Known good test case: a stable residential address.
-TEST_POSTCODE = "REDACTEDPC"
-TEST_ADDRESS_REGEX = r"^REDACTED ADDRESS"
+# Known good test case: a stable residential address. Kept out of source control —
+# provided via env vars (repo secrets in CI) so postcode/address never appear in
+# logs or history.
+TEST_POSTCODE = os.environ["DRIFT_TEST_POSTCODE"]
+TEST_ADDRESS_REGEX = "^" + re.escape(os.environ["DRIFT_TEST_ADDRESS"])
 
 REQUIRED_ROW_FIELDS = {
     "collectiveCollectionDate",
@@ -161,10 +163,10 @@ def main():
     rx = re.compile(TEST_ADDRESS_REGEX, re.I)
     match = next((a for a in addrs if rx.search(a.get("display", ""))), None)
     if not match:
-        fail(f"test address /{TEST_ADDRESS_REGEX}/ no longer in postcode {TEST_POSTCODE}")
+        fail("test address no longer found in known-good postcode")
         return 1
     uprn = match["uprn"]
-    print(f"[drift] picked {match['display']} uprn={uprn}", flush=True)
+    print("[drift] test address resolved to a UPRN", flush=True)
 
     # 2. Key lookup
     fv = {
