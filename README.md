@@ -16,14 +16,11 @@ https://github.com/damonroberts95/plymouthBinApp/blob/main/docs/privacy.md
 ## Features
 
 - Direct API integration with `plymouth-self.achieveservice.com` (no scraping fragility past one-time WebView bootstrap for sid/csrf)
-- **Communal-aware trust filter** — drops phantom collection rounds returned by one of the two schedule lookups for shared-bin properties (resolves the Adelaide St H22 phantom Friday case)
-- Cross-lookup dedup by `date|waste|round`
-- **Fast path** — reuses saved sid/csrf/cookies for ~25 min before re-bootstrapping
+- **Communal-aware trust filter** — drops phantom collection rounds returned by one of the two schedule lookups for shared-bin properties 
 - Parallel schedule POSTs over a shared OkHttp connection pool
-- Pull-to-refresh, "last updated" footer, tap row → details bottom sheet
+- Pull-to-refresh, "last updated" footer
 - Per-bin-type notification toggles
 - Notification actions: Snooze 30m + Mark out
-- GPS-assisted postcode prefill on address capture
 - Home-screen widget (Glance)
 - Auto-update check against this repo's GitHub Releases
 
