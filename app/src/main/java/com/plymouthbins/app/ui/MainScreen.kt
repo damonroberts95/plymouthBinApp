@@ -96,16 +96,7 @@ fun MainScreen(
     val scope = rememberCoroutineScope()
 
     // --- Voluntary donation prompt: shows once, ~2 weeks after install ---
-    val activity = ctx.findActivity()
     var showDonate by remember { mutableStateOf(false) }
-    val donationBilling = rememberDonationBilling(onDonated = {
-        showDonate = false
-        scope.launch { Prefs.setDonatePromptHandled(ctx, true) }
-        android.widget.Toast.makeText(
-            ctx, "Thank you for supporting Plymouth Bins!",
-            android.widget.Toast.LENGTH_LONG,
-        ).show()
-    })
     androidx.compose.runtime.LaunchedEffect(prefs?.donatePromptHandled, prefs?.uprn) {
         val p = prefs ?: return@LaunchedEffect
         if (p.donatePromptHandled || p.uprn.isBlank()) return@LaunchedEffect
@@ -211,8 +202,7 @@ fun MainScreen(
 
     if (showDonate) {
         DonateDialog(
-            billing = donationBilling,
-            onDonate = { p -> activity?.let { donationBilling.donate(it, p) } },
+            onDonate = { openPayPalDonate(ctx) },
             onClose = {
                 showDonate = false
                 scope.launch { Prefs.setDonatePromptHandled(ctx, true) }
@@ -274,14 +264,14 @@ private fun UpdateBanner(upd: Updater.Update, onDismiss: () -> Unit) {
                 "Update available: v${upd.tag}",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             if (upd.notes.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     upd.notes,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -314,13 +304,13 @@ private fun RecaptureBanner(onRefresh: () -> Unit, onReenter: () -> Unit) {
                 "Bin schedule incomplete",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onErrorContainer,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 "Council returned no collections. Try a force-refresh first; only re-enter your address if that fails.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(12.dp))
             androidx.compose.foundation.layout.Row(
@@ -487,16 +477,12 @@ private fun CollectionRow(
                     text = "${c.date.format(rowFmt)}  ·  $sub",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                if (c.status.isNotBlank()) {
-                    val statusColor = when {
-                        c.isInProgress -> MaterialTheme.colorScheme.onTertiaryContainer
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                if (c.isInProgress) {
                     Text(
-                        text = if (c.isInProgress) "● ${c.status}" else c.status,
+                        text = "● ${c.status}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = statusColor,
-                        fontWeight = if (c.isInProgress) FontWeight.SemiBold else FontWeight.Normal,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
@@ -523,7 +509,7 @@ private fun CollectionDetail(c: BinCollection) {
         Text(c.date.format(detailFmt), style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(16.dp))
-        c.status.takeIf { it.isNotBlank() }?.let { DetailRow("Status", it) }
+        c.status.takeIf { c.isInProgress }?.let { DetailRow("Status", it) }
         c.round.takeIf { it.isNotBlank() }?.let { DetailRow("Round", it) }
         DetailRow("Raw type", c.wasteType)
         Spacer(modifier = Modifier.height(8.dp))

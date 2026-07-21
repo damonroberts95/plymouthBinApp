@@ -213,38 +213,15 @@ fun SettingsScreen(
             ) {
                 Text("Test standard reminder")
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = {
-                    NotificationScheduler.fireImmediate(
-                        ctx,
-                        title = "Bin truck active",
-                        body = "Empty Residual 240L — In Progress",
-                        wasteType = "Empty Residual 240L",
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Test in-progress alert")
-            }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-            val activity = ctx.findActivity()
             var showDonate by remember { mutableStateOf(false) }
-            val donationBilling = rememberDonationBilling(onDonated = {
-                showDonate = false
-                android.widget.Toast.makeText(
-                    ctx, "Thank you for supporting Plymouth Bins!",
-                    android.widget.Toast.LENGTH_LONG,
-                ).show()
-            })
             OutlinedButton(onClick = { showDonate = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("Support this app")
             }
             if (showDonate) {
                 DonateDialog(
-                    billing = donationBilling,
-                    onDonate = { p -> activity?.let { donationBilling.donate(it, p) } },
+                    onDonate = { openPayPalDonate(ctx) },
                     onClose = { showDonate = false },
                 )
             }
