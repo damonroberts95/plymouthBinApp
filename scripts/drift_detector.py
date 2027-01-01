@@ -17,6 +17,7 @@ import os
 import re
 import sys
 import time
+from urllib.parse import unquote
 from datetime import datetime, timedelta
 
 import requests
@@ -73,7 +74,7 @@ def field(name: str, value: str, ftype: str = "text") -> dict:
 
 def bootstrap():
     from playwright.sync_api import sync_playwright
-    cap = {"sid": None, "csrf": None}
+    cap = {"sid": None, "csrf": None, "context": ""}
 
     def on_request(req):
         if "/apibroker/runLookup" not in req.url:
@@ -81,6 +82,9 @@ def bootstrap():
         if not cap["sid"]:
             m = re.search(r"[?&]sid=([^&]+)", req.url)
             if m: cap["sid"] = m.group(1)
+        if not cap["context"]:
+            m = re.search(r"[?&]lookupContextToken=([^&]+)", req.url)
+            if m: cap["context"] = unquote(m.group(1))
         if not cap["csrf"]:
             m = re.search(r'"csrf_token"\s*:\s*"([a-f0-9]+)"', req.post_data or "")
             if m: cap["csrf"] = m.group(1)
@@ -99,13 +103,14 @@ def bootstrap():
         cookies = ctx.cookies()
         browser.close()
     if not (cap["sid"] and cap["csrf"]):
-        return None, None, None
-    return cap["sid"], cap["csrf"], cookies
+        return None, None, None, None
+    return cap["sid"], cap["csrf"], cap["context"], cookies
 
 
-def post_lookup(session, sid, csrf, lookup_id, form_values, label):
+def post_lookup(session, sid, csrf, context, lookup_id, form_values, label):
     params = {"id": lookup_id, "repeat_against": "", "noRetry": "false",
               "getOnlyTokens": "undefined", "log_id": "",
+              "lookupContextToken": context,
               "app_name": "AF-Renderer::Self",
               "_": str(int(time.time() * 1000)), "sid": sid}
     body = {"stopOnFailure": True, "usePHPIntegrations": True,
@@ -121,7 +126,7 @@ def post_lookup(session, sid, csrf, lookup_id, form_values, label):
     r = session.post(f"{BASE}/apibroker/runLookup",
                      params=params, json=body, headers=headers, timeout=45)
     if not r.ok:
-        fail(f"{label}: HTTP {r.status_code}")
+        fail(f"{label}: HTTP {r.status_code} {r.text[:200]}")
         return None
     return r.json()
 
@@ -136,7 +141,7 @@ def get_rows(data):
 def main():
     print(f"[drift] starting drift detection {datetime.now().isoformat()}", flush=True)
 
-    sid, csrf, cookies = bootstrap()
+    sid, csrf, context, cookies = bootstrap()
     if not sid:
         fail("bootstrap could not acquire sid/csrf within 30s")
         return 1
@@ -151,7 +156,7 @@ def main():
         "postcode_search": field("postcode_search", TEST_POSTCODE),
         "chooseAddress": field("chooseAddress", "", "select"),
     }
-    d = post_lookup(session, sid, csrf, LOOKUP_ADDRESS_SEARCH, fv, "address_search")
+    d = post_lookup(session, sid, csrf, context, LOOKUP_ADDRESS_SEARCH, fv, "address_search")
     addrs = get_rows(d)
     if not addrs:
         fail("LOOKUP_ADDRESS_SEARCH returned no rows for known-good postcode")
@@ -175,7 +180,7 @@ def main():
         "UPRN": field("UPRN", uprn),
         "collectivePremiseDetailGetUPRN": field("collectivePremiseDetailGetUPRN", uprn),
     }
-    d = post_lookup(session, sid, csrf, LOOKUP_COLLECTIVE_KEY, fv, "collective_key")
+    d = post_lookup(session, sid, csrf, context, LOOKUP_COLLECTIVE_KEY, fv, "collective_key")
     rows = get_rows(d)
     if not rows or "collectiveKey" not in (rows[0] or {}):
         fail("LOOKUP_COLLECTIVE_KEY no longer returns collectiveKey field")
@@ -197,7 +202,7 @@ def main():
         "collectiveGetJobStartDate": field("collectiveGetJobStartDate", start),
         "collectiveGetJobEndDate": field("collectiveGetJobEndDate", end),
     }
-    d = post_lookup(session, sid, csrf, LOOKUP_SCHEDULE_PRIMARY, fv, "schedule_primary")
+    d = post_lookup(session, sid, csrf, context, LOOKUP_SCHEDULE_PRIMARY, fv, "schedule_primary")
     rows = get_rows(d)
     rows = [r for r in rows if r.get("collectiveWasteType") != "No jobs found"]
     if not rows:

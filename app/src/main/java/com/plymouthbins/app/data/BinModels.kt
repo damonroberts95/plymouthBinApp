@@ -32,6 +32,8 @@ data class BootstrapCreds(
     var sid: String,
     var csrf: String,
     var cookieHeader: String,
+    // Signed token the council requires on every runLookup. Bound to sid + form, 24h expiry.
+    val lookupContextToken: String,
 )
 
 sealed class BootstrapResult {

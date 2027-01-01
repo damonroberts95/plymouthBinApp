@@ -110,13 +110,11 @@ fun MainScreen(
     }
 
     var updateInfo by remember { mutableStateOf<Updater.Update?>(null) }
-    if (Updater.isEnabled) {
-        androidx.compose.runtime.LaunchedEffect(prefs?.dismissedUpdateTag) {
-            val u = withContext(Dispatchers.IO) {
-                Updater.checkLatest(BuildConfig.VERSION_NAME)
-            }
-            updateInfo = if (u != null && u.tag != prefs?.dismissedUpdateTag) u else null
+    androidx.compose.runtime.LaunchedEffect(prefs?.dismissedUpdateTag) {
+        val u = withContext(Dispatchers.IO) {
+            Updater.checkLatest(BuildConfig.VERSION_NAME)
         }
+        updateInfo = if (u != null && u.tag != prefs?.dismissedUpdateTag) u else null
     }
 
     Scaffold(

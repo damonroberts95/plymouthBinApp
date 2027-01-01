@@ -8,11 +8,20 @@ on:
 permissions:
   contents: read
   issues: write
+  actions: write  # lets the job keep its own schedule enabled
 
 jobs:
   drift:
     runs-on: ubuntu-latest
     steps:
+      # GitHub disables scheduled workflows after 60 days without repo activity.
+      # Re-enabling through the API resets that timer.
+      - name: Keep schedule enabled
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/drift.yml/enable"
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
