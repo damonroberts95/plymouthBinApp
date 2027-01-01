@@ -61,11 +61,10 @@ import com.plymouthbins.app.R
 import com.plymouthbins.app.data.BinCollection
 import com.plymouthbins.app.data.NotifyPrefs
 import com.plymouthbins.app.data.Prefs
+import com.plymouthbins.app.data.AppLog
 import com.plymouthbins.app.data.Updater
 import com.plymouthbins.app.data.WasteType
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -111,8 +110,13 @@ fun MainScreen(
 
     var updateInfo by remember { mutableStateOf<Updater.Update?>(null) }
     androidx.compose.runtime.LaunchedEffect(prefs?.dismissedUpdateTag) {
-        val u = withContext(Dispatchers.IO) {
+        val u = try {
             Updater.checkLatest(BuildConfig.VERSION_NAME)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.w("Update check failed (${e.message})")
+            null
         }
         updateInfo = if (u != null && u.tag != prefs?.dismissedUpdateTag) u else null
     }
@@ -251,6 +255,8 @@ private fun relativeTimeAgo(ms: Long): String? {
 @Composable
 private fun UpdateBanner(upd: Updater.Update, onDismiss: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    var updating by remember { mutableStateOf(false) }
+    if (updating) UpdateDialog(upd, onClose = { updating = false })
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
         modifier = Modifier
@@ -276,13 +282,10 @@ private fun UpdateBanner(upd: Updater.Update, onDismiss: () -> Unit) {
             androidx.compose.foundation.layout.Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val target = if (upd.apkUrl.isNotBlank()) upd.apkUrl else upd.htmlUrl
-                val label = if (upd.apkUrl.isNotBlank()) "Download APK" else "Open release"
+                val hasApk = upd.apkUrl.isNotBlank()
                 OutlinedButton(onClick = {
-                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse(target))
-                    ctx.startActivity(intent)
-                }) { Text(label) }
+                    if (hasApk) updating = true else openInBrowser(ctx, upd.htmlUrl)
+                }) { Text(if (hasApk) "Update" else "Open release") }
                 TextButton(onClick = onDismiss) { Text("Dismiss") }
             }
         }

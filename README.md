@@ -16,7 +16,7 @@ data stays on-device.
 - Per-bin-type notification toggles
 - Notification actions: Snooze 30m + Mark out
 - Home-screen widget (Glance)
-- Auto-update check against this repo's GitHub Releases
+- In-app updates from this repo's GitHub Releases (download, verify, install)
 
 ## Build
 
@@ -105,7 +105,8 @@ load (bound to session + form, 24h expiry). Without it the API returns HTTP 403
 - **`release.yml`** — on tag push `v*` (e.g. `git tag v1.7 && git push --tags`): builds signed release APK, creates a GitHub Release, uploads the APK as a release asset, auto-generates release notes.
 
 The in-app `Updater` polls `releases/latest`, compares semver, and (if newer) shows a
-banner with a **Download APK** button that opens the release's APK asset URL directly.
+banner with an **Update** button. The APK is downloaded in-app, checked (size, SHA-256,
+signing key) and installed through a `PackageInstaller` session.
 
 ### Required GitHub secrets (for `release.yml` to sign the APK)
 
