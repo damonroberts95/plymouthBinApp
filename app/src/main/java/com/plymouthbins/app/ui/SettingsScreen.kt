@@ -45,10 +45,8 @@ import com.plymouthbins.app.data.NotifyPrefs
 import com.plymouthbins.app.data.Prefs
 import com.plymouthbins.app.data.Updater
 import com.plymouthbins.app.work.NotificationScheduler
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -155,22 +153,23 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(8.dp))
             var updateMsg by remember { mutableStateOf<String?>(null) }
             var updateChecking by remember { mutableStateOf(false) }
+            var update by remember { mutableStateOf<Updater.Update?>(null) }
+            update?.let { UpdateDialog(it, onClose = { update = null }) }
             val updateCtx = LocalContext.current
             OutlinedButton(
                 onClick = {
                     updateChecking = true; updateMsg = null
                     scope.launch {
-                        val u = withContext(Dispatchers.IO) { Updater.checkLatest(BuildConfig.VERSION_NAME) }
+                        runCatching { Updater.checkLatest(BuildConfig.VERSION_NAME) }
+                            .onSuccess { u ->
+                                when {
+                                    u == null -> updateMsg = "Up to date (v${BuildConfig.VERSION_NAME})"
+                                    u.apkUrl.isBlank() -> openInBrowser(updateCtx, u.htmlUrl)
+                                    else -> update = u
+                                }
+                            }
+                            .onFailure { updateMsg = "Could not check for updates. Try again later." }
                         updateChecking = false
-                        if (u == null) {
-                            updateMsg = "Up to date (v${BuildConfig.VERSION_NAME})"
-                        } else {
-                            updateMsg = "Update v${u.tag} available"
-                            val target = if (u.apkUrl.isNotBlank()) u.apkUrl else u.htmlUrl
-                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse(target))
-                            updateCtx.startActivity(intent)
-                        }
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),

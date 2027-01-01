@@ -1,6 +1,6 @@
 # Privacy Policy — Plymouth Bins (unofficial)
 
-_Last updated: 2026-05-26_
+_Last updated: 2027-01-01_
 
 Plymouth Bins is an unofficial Android app that displays Plymouth City Council bin
 collection schedules. It is not affiliated with, endorsed by, or operated by
@@ -32,7 +32,9 @@ The app contacts only:
    collection schedule for that property. The app uses the same HTTP endpoints
    the council's own web form uses.
 2. `api.github.com/repos/damonroberts95/plymouthBinApp/releases/latest` — used
-   to check whether a newer APK is available. Sends only the request from your device's IP; no identifiers.
+   to check whether a newer APK is available. If you tap **Update**, the APK is
+   downloaded from GitHub. Sends only the request from your device's IP; no
+   identifiers.
 
 No data is sent to the developer or to any other server.
 
@@ -42,6 +44,7 @@ No data is sent to the developer or to any other server.
 |---|---|
 | `INTERNET` | Fetch bin schedule from council site |
 | `POST_NOTIFICATIONS` | Show local reminders for upcoming collections |
+| `REQUEST_INSTALL_PACKAGES` | Install app updates you choose to download from GitHub |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm pending collection reminders after a reboot |
 
 No location, contacts, storage, camera, microphone, or other personal-data
