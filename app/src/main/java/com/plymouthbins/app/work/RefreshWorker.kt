@@ -60,7 +60,7 @@ class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                     com.plymouthbins.app.data.BootstrapResult.Timeout ->
                         error("bootstrap timed out")
                 }
-                Prefs.setSavedCreds(ctx, creds.sid, creds.csrf, creds.cookieHeader)
+                Prefs.setSavedCreds(ctx, creds)
                 // Warm session by hitting LOOKUP_COLLECTIVE_KEY. This advances the form
                 // server-side state so subsequent schedule POSTs return rows, and refreshes
                 // the saved key if it rotated.
@@ -79,6 +79,7 @@ class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                 return creds
             }
 
+            var lastFailure: Throwable? = null
             suspend fun tryFetch(creds: com.plymouthbins.app.data.BootstrapCreds): BinApi.FetchResult? = try {
                 // Reload key in case warmup rotated it.
                 val freshPrefs = Prefs.current(ctx)
@@ -89,6 +90,7 @@ class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                 )
             } catch (t: Throwable) {
                 AppLog.w("API call failed (${t.message})")
+                lastFailure = t
                 null
             }
 
@@ -102,12 +104,13 @@ class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
             if (savedFresh) {
                 val saved = com.plymouthbins.app.data.BootstrapCreds(
                     prefs.savedSid, prefs.savedCsrf, prefs.savedCookieHeader,
+                    prefs.savedLookupContextToken,
                 )
                 AppLog.i("Fast path: using saved creds aged ${(now - prefs.savedCredsAtMs)/1000}s")
                 val fast = tryFetch(saved)
                 if (fast != null && fast.rows.isNotEmpty()) {
                     // Persist any rotated csrf/cookies from saved fetch.
-                    Prefs.setSavedCreds(ctx, saved.sid, saved.csrf, saved.cookieHeader)
+                    Prefs.setSavedCreds(ctx, saved)
                     result = fast
                 } else {
                     AppLog.i("Fast path empty/failed, escalating to full bootstrap")
@@ -116,7 +119,7 @@ class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
             }
             if (result == null) {
                 val fresh = fullBootstrap()
-                result = tryFetch(fresh) ?: error("API failed after full bootstrap")
+                result = tryFetch(fresh) ?: throw (lastFailure ?: IllegalStateException("Council lookup failed"))
             }
 
             val hasGenRecyc = result.rows.any {
@@ -146,7 +149,9 @@ class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                     Prefs.setNeedsRecapture(ctx, true)
                 }
             }
-            return result.rows
+            // An empty reply keeps the last known schedule and its reminders. Changing
+            // address clears the cache first, so this never shows another address's bins.
+            return result.rows.ifEmpty { ScheduleCache.read(ctx) }
         }
     }
 }

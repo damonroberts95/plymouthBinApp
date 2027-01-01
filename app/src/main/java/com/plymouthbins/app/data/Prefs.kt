@@ -27,6 +27,7 @@ data class NotifyPrefs(
     val savedSid: String = "",
     val savedCsrf: String = "",
     val savedCookieHeader: String = "",
+    val savedLookupContextToken: String = "",
     val savedCredsAtMs: Long = 0L,
     val consecutiveEmpty: Int = 0,
     val lastRefreshAtMs: Long = 0L,
@@ -59,6 +60,7 @@ object Prefs {
     private val KEY_SAVED_SID = stringPreferencesKey("saved_sid")
     private val KEY_SAVED_CSRF = stringPreferencesKey("saved_csrf")
     private val KEY_SAVED_COOKIES = stringPreferencesKey("saved_cookies")
+    private val KEY_SAVED_CONTEXT_TOKEN = stringPreferencesKey("saved_lookup_context_token")
     private val KEY_SAVED_CREDS_AT = longPreferencesKey("saved_creds_at_ms")
     private val KEY_CONSECUTIVE_EMPTY = intPreferencesKey("consecutive_empty")
     private val KEY_LAST_REFRESH_AT = longPreferencesKey("last_refresh_at_ms")
@@ -82,6 +84,7 @@ object Prefs {
             savedSid = p[KEY_SAVED_SID] ?: "",
             savedCsrf = p[KEY_SAVED_CSRF] ?: "",
             savedCookieHeader = p[KEY_SAVED_COOKIES] ?: "",
+            savedLookupContextToken = p[KEY_SAVED_CONTEXT_TOKEN] ?: "",
             savedCredsAtMs = p[KEY_SAVED_CREDS_AT] ?: 0L,
             consecutiveEmpty = p[KEY_CONSECUTIVE_EMPTY] ?: 0,
             lastRefreshAtMs = p[KEY_LAST_REFRESH_AT] ?: 0L,
@@ -112,16 +115,18 @@ object Prefs {
         ctx.dataStore.edit { it[KEY_POSTCODE] = v }
     suspend fun setAddressLabel(ctx: Context, v: String) =
         ctx.dataStore.edit { it[KEY_ADDRESS_LABEL] = v }
-    suspend fun setSavedCreds(ctx: Context, sid: String, csrf: String, cookies: String) =
+    suspend fun setSavedCreds(ctx: Context, creds: BootstrapCreds) =
         ctx.dataStore.edit {
-            it[KEY_SAVED_SID] = sid
-            it[KEY_SAVED_CSRF] = csrf
-            it[KEY_SAVED_COOKIES] = cookies
+            it[KEY_SAVED_SID] = creds.sid
+            it[KEY_SAVED_CSRF] = creds.csrf
+            it[KEY_SAVED_COOKIES] = creds.cookieHeader
+            it[KEY_SAVED_CONTEXT_TOKEN] = creds.lookupContextToken
             it[KEY_SAVED_CREDS_AT] = System.currentTimeMillis()
         }
     suspend fun clearSavedCreds(ctx: Context) = ctx.dataStore.edit {
         it.remove(KEY_SAVED_SID); it.remove(KEY_SAVED_CSRF)
-        it.remove(KEY_SAVED_COOKIES); it.remove(KEY_SAVED_CREDS_AT)
+        it.remove(KEY_SAVED_COOKIES); it.remove(KEY_SAVED_CONTEXT_TOKEN)
+        it.remove(KEY_SAVED_CREDS_AT)
     }
     suspend fun setConsecutiveEmpty(ctx: Context, v: Int) =
         ctx.dataStore.edit { it[KEY_CONSECUTIVE_EMPTY] = v }

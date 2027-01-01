@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.plymouthbins.app.data.AppLog
 import com.plymouthbins.app.data.BinApi
 import com.plymouthbins.app.data.BinBootstrap
+import com.plymouthbins.app.data.AuthExpired
 import com.plymouthbins.app.data.BootstrapCreds
 import com.plymouthbins.app.data.BootstrapResult
 import com.plymouthbins.app.data.Prefs
@@ -84,7 +85,7 @@ fun AddressCaptureScreen(
                 is BootstrapResult.Success -> {
                     val c = res.creds
                     creds = c
-                    Prefs.setSavedCreds(ctx, c.sid, c.csrf, c.cookieHeader)
+                    Prefs.setSavedCreds(ctx, c)
                     phase = Phase.READY
                 }
                 is BootstrapResult.Unreachable -> {
@@ -115,7 +116,19 @@ fun AddressCaptureScreen(
         phase = Phase.SEARCHING
         AppLog.i("Capture: searching postcode $cleaned")
         scope.launch {
-            runCatching { BinApi.searchAddresses(c, cleaned) }
+            runCatching {
+                try {
+                    BinApi.searchAddresses(c, cleaned)
+                } catch (e: AuthExpired) {
+                    // Session may have lapsed while this screen sat open. Retry once with a new one.
+                    AppLog.w("Capture: session refused, starting a new one")
+                    val res = withContext(Dispatchers.Main) { BinBootstrap.bootstrapMinimal(ctx) }
+                    val fresh = (res as? BootstrapResult.Success)?.creds ?: throw e
+                    creds = fresh
+                    Prefs.setSavedCreds(ctx, fresh)
+                    BinApi.searchAddresses(fresh, cleaned)
+                }
+            }
                 .onSuccess { list ->
                     addresses = list
                     if (list.isEmpty()) {

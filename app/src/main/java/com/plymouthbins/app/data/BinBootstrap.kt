@@ -13,6 +13,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.net.URLDecoder
 import kotlin.coroutines.resume
 
 /**
@@ -66,6 +67,7 @@ object BinBootstrap {
 
                     var sid: String? = null
                     var csrf: String? = null
+                    var contextToken = ""
                     var resumed = false
                     fun finish(value: BootstrapResult) {
                         if (resumed) return
@@ -86,15 +88,21 @@ object BinBootstrap {
                                     csrf = it.groupValues[1]
                                 }
                             }
+                            if (contextToken.isEmpty()) {
+                                Regex("[?&]lookupContextToken=([^&]+)").find(url)?.let {
+                                    contextToken = URLDecoder.decode(it.groupValues[1], "UTF-8")
+                                }
+                            }
                             val s = sid
                             val c = csrf
+                            val t = contextToken
                             if (s != null && c != null) {
                                 // Fix C: snapshot locals on the JS bridge thread before
                                 // crossing to main. Avoids JMM visibility hole.
                                 main.post {
                                     val cookies = CookieManager.getInstance().getCookie(Constants.BASE) ?: ""
-                                    AppLog.i("Bootstrap(min): captured sid+csrf, ${cookies.count { it == '=' }} cookies")
-                                    finish(BootstrapResult.Success(BootstrapCreds(s, c, cookies)))
+                                    AppLog.i("Bootstrap(min): captured sid+csrf (context token=${t.isNotEmpty()}), ${cookies.count { it == '=' }} cookies")
+                                    finish(BootstrapResult.Success(BootstrapCreds(s, c, cookies, t)))
                                 }
                             }
                         }
