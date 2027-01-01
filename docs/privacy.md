@@ -32,9 +32,7 @@ The app contacts only:
    collection schedule for that property. The app uses the same HTTP endpoints
    the council's own web form uses.
 2. `api.github.com/repos/damonroberts95/plymouthBinApp/releases/latest` — used
-   **only in the GitHub-distribution build** to check whether a newer APK is
-   available. Sends only the request from your device's IP; no identifiers.
-   This update channel is **disabled in the Play Store build**.
+   to check whether a newer APK is available. Sends only the request from your device's IP; no identifiers.
 
 No data is sent to the developer or to any other server.
 

@@ -7,17 +7,11 @@ and exposes a home-screen widget.
 ## Privacy
 
 [**Privacy Policy**](docs/privacy.md) — no analytics, no tracking, no data sharing; all
-data stays on-device. Public URL for the Play Console privacy field:
-
-```
-https://github.com/damonroberts95/plymouthBinApp/blob/main/docs/privacy.md
-```
+data stays on-device.
 
 ## Features
 
 - Direct API integration with `plymouth-self.achieveservice.com` (no scraping fragility past one-time WebView bootstrap for sid/csrf)
-- **Communal-aware trust filter** — drops phantom collection rounds returned by one of the two schedule lookups for shared-bin properties 
-- Parallel schedule POSTs over a shared OkHttp connection pool
 - Pull-to-refresh, "last updated" footer
 - Per-bin-type notification toggles
 - Notification actions: Snooze 30m + Mark out
@@ -67,8 +61,8 @@ app/src/main/java/com/plymouthbins/app/
   data/
     Constants.kt         endpoint URLs, lookup IDs, tunables
     BinModels.kt         BinCollection(date, waste, status, round); visibleToday()
-    BinApi.kt            OkHttp POSTs, premise resolve loop, parallel schedule fetch,
-                         mergeAndFilter (communal trust filter), parseRows
+    BinApi.kt            OkHttp POSTs, postLookup (shared request builder), premise resolve,
+                         schedule fetch, parseRows
     BinBootstrap.kt      hidden WebView session capture (capture, captureFull),
                          single-flight bootstrapMutex
     Prefs.kt             DataStore: address, schedule settings, saved creds w/ TTL,
@@ -98,14 +92,11 @@ app/src/main/java/com/plymouthbins/app/
 | `560d5266e930f` | Address search by postcode | Returns rows of `{uprn, display, flat, house, street, postcode, lat/lng, ward, usrn}` |
 | `6936e38f6d376` | Get `collectiveKey` for UPRN | Returns `{collectiveKey: "..."}` for a given UPRN |
 | `69f05bb2ad2d6` | Resolve `relatedUPRN` (communal premise) | Empty for private dwellings; non-empty for shared bins |
-| `698b9c49a3c13` | Primary schedule lookup | Returns all waste types (Residual, Recycling, Garden, Food) |
-| `69fde187c451b` | Secondary schedule lookup | Usually mirrors primary; can return extra phantom rounds on communal premises (filtered out by `mergeAndFilter`) |
+| `698b9c49a3c13` | Schedule lookup | Returns all waste types (Residual, Recycling, Garden, Food) |
 
-## Communal trust filter
-
-For premises where `relatedUPRN != UPRN`, only rounds present in BOTH schedule
-lookups are kept. Drops Friday H22 phantoms returned by the secondary lookup
-on Adelaide St-style communal blocks.
+Every `runLookup` request must carry the `lookupContextToken` the council page issues at
+load (bound to session + form, 24h expiry). Without it the API returns HTTP 403
+`missing_context_token`; lookups the form doesn't use return `integration_not_in_context`.
 
 ## CI / Releases
 
@@ -148,65 +139,6 @@ git push && git push --tags
 ```
 
 Workflow builds + publishes; in-app updater finds it on next launch.
-
-## Distribution variants
-
-The build supports two distribution channels, gated by a single Gradle property:
-
-| Build flag | `BuildConfig.ENABLE_UPDATER` | Update channel |
-|---|---|---|
-| _(none — default)_ | `true` | `Updater.kt` polls GitHub Releases, banner offers APK download |
-| `-PplayStore=true` | `false` | `PlayUpdateHelper` uses Play in-app updates (IMMEDIATE flow) on every `onResume` |
-
-The Play Core in-app updates library is shipped in both variants; on non-Play
-installs it resolves to `UPDATE_NOT_AVAILABLE` and is a no-op, so it adds no
-behaviour to the GitHub build.
-
-### Building the Play Store AAB
-
-```powershell
-.\gradlew.bat bundleRelease -PplayStore=true
-# Output: app\build\outputs\bundle\release\app-release.aab
-```
-
-### Building a universal APK from the AAB for local testing
-
-```powershell
-# One-time
-Invoke-WebRequest "https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar" -OutFile bundletool.jar
-
-java -jar bundletool.jar build-apks `
-  --bundle=app\build\outputs\bundle\release\app-release.aab `
-  --output=app-release.apks `
-  --ks=release.keystore `
-  --ks-key-alias=$env:PLYMOUTH_KEY_ALIAS `
-  --ks-pass=pass:$env:PLYMOUTH_KS_PASS `
-  --key-pass=pass:$env:PLYMOUTH_KEY_PASS `
-  --mode=universal
-
-Rename-Item app-release.apks app-release.zip
-Expand-Archive app-release.zip -DestinationPath app-release-apks
-adb install -r app-release-apks\universal.apk
-```
-
-### Play Store submission checklist
-
-- Build AAB with `-PplayStore=true` (no GitHub-release polling).
-- Enrol upload key in Play App Signing — keep the `release.keystore` SHA-1
-  (`keytool -list -v -keystore release.keystore -alias $env:PLYMOUTH_KEY_ALIAS`).
-- Privacy policy URL: hosted at [`docs/privacy.md`](docs/privacy.md) — enable
-  GitHub Pages → branch `main` folder `/docs` → URL becomes
-  `https://damonroberts95.github.io/plymouthBinApp/privacy`.
-- Listing copy must include _"unofficial — not affiliated with Plymouth City
-  Council"_ to avoid trademark complaints.
-- Data safety form: only on-device data, no analytics, no sharing.
-- Permissions: reminders use inexact alarms (`setAndAllowWhileIdle`), so no
-  exact-alarm permission is declared and no Play Console justification is
-  needed.
-- Closed testing with 12+ testers over 14 days before production (Google
-  policy since 2023).
-- Upload `app/build/outputs/mapping/release/mapping.txt` for symbolicated
-  crashes (R8 already minifies).
 
 ## License
 
